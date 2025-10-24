@@ -1,0 +1,37 @@
+{
+  "name": "zoho-crm-nsps-connector",
+  "version": "1.0.0",
+  "description": "NSPS-Zoho CRM connector for processing provisioning events",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "ts-node src/server.ts",
+    "dev:watch": "ts-node --watch src/server.ts",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["nsps", "zoho", "crm", "connector", "typescript"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@zohocrm/typescript-sdk-8.0": "^1.0.0",
+    "express": "^4.18.2",
+    "dotenv": "^16.3.1",
+    "zod": "^3.22.4",
+    "winston": "^3.11.0",
+    "form-data": "^4.0.0",
+    "got": "^12.6.1",
+    "moment-timezone": "^0.5.43",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.10.0",
+    "@types/cors": "^2.8.17",
+    "@types/morgan": "^1.9.9",
+    "ts-node": "^10.9.1",
+    "typescript": "^5.3.2"
+  }
+}

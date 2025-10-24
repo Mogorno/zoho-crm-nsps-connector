@@ -1,0 +1,56 @@
+[
+  {
+  "event_id": "test-event-001",
+  "data": {
+    "event_type": "SIM/Updated"
+  },
+  "pb_data": {
+    "account_info": {
+      "firstname": "John",
+      "lastname": "Doe",
+      "email": "john.doe@example.com",
+      "phone1": "+1234567890",
+      "bill_status": "open",
+      "billing_model": "credit_account",
+      "blocked": false,
+      "product_name": "Premium Plan",
+      "status": "active",
+      "i_account": 12345,
+      "id": "test123@msisdn"
+    },
+    "sim_info": {
+      "i_sim_card": 1001,
+      "imsi": "001010000020349",
+      "msisdn": "79123456789",
+      "status": "active"
+    }
+  }
+},
+{
+  "event_id": "test-event-002",
+  "data": {
+    "event_type": "SIM/Created"
+  },
+  "pb_data": {
+    "account_info": {
+      "firstname": "Bob",
+      "lastname": "Smith",
+      "email": "bob.smith@example.com",
+      "phone1": "+1234567890",
+      "bill_status": "open",
+      "billing_model": "debit_account",
+      "blocked": true,
+      "product_name": "Premium Plan Plus",
+      "status": "active",
+      "i_account": 12346,
+      "id": "test123@msisdn"
+    },
+    "sim_info": {
+      "i_sim_card": 10011,
+      "imsi": "001010000020301",
+      "msisdn": "79123456701",
+      "status": "active"
+    }
+  }
+}
+]
