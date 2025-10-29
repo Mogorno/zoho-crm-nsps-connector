@@ -1,0 +1,10 @@
+node_modules
+dist
+build
+coverage
+logs
+resources/
+zohooauth_tokens.txt
+.vscode
+.env
+*.log

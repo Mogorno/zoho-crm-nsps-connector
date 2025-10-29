@@ -12,34 +12,9 @@ A production-ready TypeScript/Express connector that processes NSPS provisioning
 - **Security**: Bearer token authentication and security middleware
 - **Type Safety**: Full TypeScript implementation with strict type checking
 
-## Implementation Status
-
-✅ **Completed:**
-- Project structure and configuration
-- Environment variable validation
-- TypeScript interfaces and Zod schemas
-- Logger service with Winston
-- Authentication middleware
-- Error handling middleware
-- NSPS response formatting
-- Event routing and processing logic
-- Express app configuration
-- Server entry point with graceful shutdown
-- Comprehensive documentation
-
-⚠️ **Partially Implemented:**
-- Zoho CRM SDK integration (search operations need completion)
-- Contact and SIM card creation/update operations work
-- Search operations return null (triggers creation instead of update)
-
-🔧 **TODO:**
-- Complete Zoho CRM search operations (findContactByIPB, findSimCardByISimCard)
-- Test with actual Zoho CRM instance
-- Add integration tests
-
 ## Prerequisites
 
-- Node.js 18+ 
+- Node.js 18+
 - npm or yarn
 - Zoho CRM account with API access
 - NSPS system with API token
@@ -47,22 +22,26 @@ A production-ready TypeScript/Express connector that processes NSPS provisioning
 ## Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd zoho-crm-nsps-connector
    ```
 
 2. **Install dependencies**
+
    ```bash
    npm install
    ```
 
 3. **Configure environment variables**
+
    ```bash
    cp .env.example .env
    ```
 
 4. **Update .env file with your configuration**
+
    ```env
    APP_NAME=zoho-crm-connector
    LOG_LEVEL=INFO
@@ -88,19 +67,21 @@ A production-ready TypeScript/Express connector that processes NSPS provisioning
 The connector requires the following custom fields in your Zoho CRM:
 
 #### Contacts Module
-- `Bill_Status_PB` (Text)
-- `Billing_Model_PB` (Text)
+
+- `Bill_Status_PB` (Pick List)
+- `Billing_Model_PB` (Pick List)
 - `Blocked_PB` (Boolean)
 - `Product_Name_PB` (Text)
-- `Account_Status_PB` (Text)
+- `Account_Status_PB` (Pick List)
 - `I_Account_PB` (Number)
 - `I_PB` (Text) - Unique identifier for PortaBilling accounts
 
 #### SIM_Cards Module (Custom Module)
+
 - `I_SIM_Card` (Number) - Unique identifier for SIM cards
 - `IMSI` (Text) - International Mobile Subscriber Identity
 - `MSISDN` (Text) - Mobile Station International Subscriber Directory Number
-- `Status` (Text) - SIM card status
+- `Status` (Pick List) - SIM card status
 - `Related_Contact` (Lookup to Contacts) - Links SIM card to contact
 
 ### OAuth 2.0 Setup
@@ -118,17 +99,20 @@ The connector requires the following custom fields in your Zoho CRM:
 ## Usage
 
 ### Development Mode
+
 ```bash
 npm run dev
 ```
 
 ### Production Mode
+
 ```bash
 npm run build
 npm start
 ```
 
 ### Watch Mode (Development)
+
 ```bash
 npm run dev:watch
 ```
@@ -140,12 +124,14 @@ npm run dev:watch
 Processes incoming NSPS events and synchronizes data to Zoho CRM.
 
 **Headers:**
+
 ```
 Authorization: Bearer <your-api-token>
 Content-Type: application/json
 ```
 
 **Request Body:**
+
 ```json
 {
   "event_id": "3e84c79f-ab6f-4546-8e27-0b6ab866f1fb",
@@ -177,13 +163,14 @@ Content-Type: application/json
       "i_sim_card": 3793,
       "imsi": "001010000020349",
       "msisdn": "79123456789",
-      "status": "active"
+      "status": "available"
     }
   }
 }
 ```
 
 **Success Response (202 Accepted):**
+
 ```json
 {
   "message": "Event accepted for processing"
@@ -191,6 +178,7 @@ Content-Type: application/json
 ```
 
 **Error Response (422 Unprocessable Entity):**
+
 ```json
 {
   "message": "Validation failed",
@@ -211,6 +199,7 @@ Content-Type: application/json
 Health check endpoint (no authentication required).
 
 **Response:**
+
 ```json
 {
   "status": "healthy",
@@ -223,33 +212,60 @@ Health check endpoint (no authentication required).
 ## Event Types
 
 ### SIM/Updated
+
 Triggered when SIM details change, status changes, account product changes, add-ons are added/removed, bundles are activated/expired, service features are enabled/disabled, account is blocked/unblocked, or bill status changes.
 
 **Processing:**
-- Find or update contact by `I_PB`
-- Find or update SIM card by `I_SIM_Card` and link to contact
+
+- The system successfully finds or creates a Contact in Zoho CRM using the `I_PB` identifier.
+  - If the contact already exists — it is updated.
+  - If it does not exist — a new contact is created.
+  - The contact’s id is retrieved for further linking.
+- The system then finds or creates a SIM_Card record using the `I_SIM_Card` identifier.
+  - If the SIM card exists — it is updated and linked to the corresponding contact id.
+  - If not — a new SIM card record is created and linked to the same contact.
 
 ### SIM/Created
+
 Triggered when a SIM card is added to inventory.
 
 **Processing:**
-- Find or update contact by `I_PB`
-- Create new SIM card and link to contact
+
+- The system successfully finds or creates a Contact in Zoho CRM using the `I_PB` identifier.
+  - If the contact already exists — it is updated.
+  - If it does not exist — a new contact is created.
+  - The contact’s id is retrieved for further linking.
+- The system then finds or creates a SIM_Card record using the `I_SIM_Card` identifier.
+  - If the SIM card exists — it is updated and linked to the corresponding contact id.
+  - If not — a new SIM card record is created and linked to the same contact.
 
 ### SIM/Deleted
+
 Triggered when a SIM card is removed from inventory.
 
 **Processing:**
-- Find or update contact by `I_PB`
-- Unlink SIM card from contact (set `Related_Contact` to null)
+
+- The system successfully finds a Contact by the `I_PB` identifier.
+  - If it exists — the contact is updated.
+  - If it does not exist — a new contact is created.
+- If a SIM_Card was previously linked to this contact (based on `pb_data.sim_info.i_sim_card`),
+  the system unlinks the SIM card by setting its `Related_Contact` field to `null`.
 
 ### SIM/Replaced
+
 Triggered when a SIM is assigned, removed, or changed for an account.
 
 **Processing:**
-- Find or update contact by `I_PB`
-- Handle old SIM card (unlink or create without contact link)
-- Handle new SIM card (create or update with contact link)
+
+- The system successfully finds or creates a Contact by the `I_PB` identifier.
+  - If the contact exists — it is updated.
+  - If it does not exist — a new contact is created and its id is retrieved.
+- The old SIM card (from `pb_data.prev_sim_info`) is correctly processed:
+  - If found — it is unlinked from the contact (`Related_Contact` cleared).
+  - If not found — a new SIM_Card record is created without linking to any contact.
+- The new SIM card (from `pb_data.sim_info`) is correctly processed:
+  - If it exists — it is linked to the contact id.
+  - If it does not exist — a new SIM_Card record is created and linked to the same contact.
 
 ## Error Handling
 
@@ -265,6 +281,7 @@ The connector returns NSPS-compliant error responses with the following error ty
 ## Logging
 
 Logs are written to:
+
 - `logs/combined.log` - All log levels
 - `logs/error.log` - Error level only
 - Console output (in development mode)
@@ -276,11 +293,13 @@ Log levels: `error`, `warn`, `info`, `debug`
 ### Manual Testing
 
 1. **Start the connector**
+
    ```bash
    npm run dev
    ```
 
 2. **Test health endpoint**
+
    ```bash
    curl http://localhost:3000/health
    ```
@@ -295,9 +314,10 @@ Log levels: `error`, `warn`, `info`, `debug`
 
 ### Test Event Examples
 
-Create `test-event.json` files for different event types:
+More test query examples are in the file: `test-event.json`
 
 **SIM/Updated Event:**
+
 ```json
 {
   "event_id": "test-updated-001",
@@ -322,7 +342,7 @@ Create `test-event.json` files for different event types:
       "i_sim_card": 1001,
       "imsi": "001010000020349",
       "msisdn": "79123456789",
-      "status": "active"
+      "status": "available"
     }
   }
 }
@@ -332,46 +352,18 @@ Create `test-event.json` files for different event types:
 
 ### Environment Variables
 
-| Variable | Description | Required | Default |
-|----------|-------------|----------|---------|
-| `APP_NAME` | Application name | No | `zoho-crm-connector` |
-| `LOG_LEVEL` | Log level (error, warn, info, debug) | No | `info` |
-| `PORT` | Server port | No | `3000` |
-| `DEBUG` | Enable debug mode | No | `false` |
-| `API_TOKEN` | NSPS API token | Yes | - |
-| `ZOHO_CRM_CLIENT_ID` | Zoho CRM client ID | Yes | - |
-| `ZOHO_CRM_CLIENT_SECRET` | Zoho CRM client secret | Yes | - |
-| `ZOHO_CRM_REFRESH_TOKEN` | Zoho CRM refresh token | Yes | - |
-| `ZOHO_CRM_ACCOUNTS_URL` | Zoho accounts URL | No | `https://www.zohoapis.eu` |
-| `ZOHO_CRM_API_DOMAIN` | Zoho API domain | No | `https://accounts.zoho.eu` |
-
-## Completing the Zoho SDK Integration
-
-The connector is fully functional except for the Zoho CRM search operations. To complete the integration:
-
-### 1. Fix Search Operations
-
-The `findContactByIPB` and `findSimCardByISimCard` methods in `src/services/zoho.service.ts` currently return `null` to trigger creation instead of update. To implement actual search:
-
-```typescript
-// Replace the placeholder implementations with actual Zoho SDK calls
-// The correct method signature needs to be determined from the SDK documentation
-```
-
-### 2. Determine Correct SDK Method Signatures
-
-The Zoho CRM TypeScript SDK 8.0 parameter methods need clarification:
-
-- `ParameterMap.add()` method signature
-- Correct parameter names for search criteria
-- Proper enum values for GetRecordsParam
-
-### 3. Test with Real Zoho CRM Instance
-
-1. Set up a Zoho CRM developer account
-2. Create the required custom fields
-3. Configure OAuth 2.0 credentials
-4. Test the connector with real data
+| Variable                 | Description                          | Required | Default                    |
+| ------------------------ | ------------------------------------ | -------- | -------------------------- |
+| `APP_NAME`               | Application name                     | No       | `zoho-crm-connector`       |
+| `LOG_LEVEL`              | Log level (error, warn, info, debug) | No       | `info`                     |
+| `PORT`                   | Server port                          | No       | `3000`                     |
+| `DEBUG`                  | Enable debug mode                    | No       | `false`                    |
+| `API_TOKEN`              | NSPS API token                       | Yes      | -                          |
+| `ZOHO_CRM_CLIENT_ID`     | Zoho CRM client ID                   | Yes      | -                          |
+| `ZOHO_CRM_CLIENT_SECRET` | Zoho CRM client secret               | Yes      | -                          |
+| `ZOHO_CRM_REFRESH_TOKEN` | Zoho CRM refresh token               | Yes      | -                          |
+| `ZOHO_CRM_ACCOUNTS_URL`  | Zoho accounts URL                    | No       | `https://www.zohoapis.eu`  |
+| `ZOHO_CRM_API_DOMAIN`    | Zoho API domain                      | No       | `https://accounts.zoho.eu` |
 
 ## Troubleshooting
 
@@ -404,6 +396,7 @@ The Zoho CRM TypeScript SDK 8.0 parameter methods need clarification:
 ### Logs
 
 Check logs for detailed error information:
+
 ```bash
 tail -f logs/error.log
 tail -f logs/combined.log
@@ -425,13 +418,6 @@ src/
 └── server.ts       # Entry point
 ```
 
-### Adding New Event Types
-
-1. Add event type to `ALLOWED_EVENT_TYPES` in `src/models/nsps.model.ts`
-2. Create handler method in `src/services/zoho.service.ts`
-3. Add case in `routeEvent` method in `src/controllers/nsps.controller.ts`
-4. Update validation logic if needed
-
 ### Contributing
 
 1. Fork the repository
@@ -447,6 +433,7 @@ ISC License
 ## Support
 
 For issues and questions:
+
 - Check the logs for error details
 - Verify configuration matches requirements
 - Ensure Zoho CRM setup is correct
