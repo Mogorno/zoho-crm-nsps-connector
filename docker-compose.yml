@@ -1,0 +1,17 @@
+version: "3.8"
+
+services:
+  zoho-crm-connector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: zoho-crm-connector
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    restart: unless-stopped
+    volumes:
+      # Persist OAuth tokens and logs to host
+      - ./zohooauth_tokens.txt:/app/zohooauth_tokens.txt:rw
+      - ./logs:/app/logs:rw

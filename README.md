@@ -14,7 +14,7 @@ A production-ready TypeScript/Express connector that processes NSPS provisioning
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 20+
 - npm or yarn
 - Zoho CRM account with API access
 - NSPS system with API token
@@ -438,3 +438,45 @@ For issues and questions:
 - Verify configuration matches requirements
 - Ensure Zoho CRM setup is correct
 - Contact support team with specific error messages
+
+## Running with Docker
+
+You can run this connector inside Docker. Environment variables will be read from the repository `.env` file (see `.env-example`). The compose file mounts `zohooauth_tokens.txt` and the `logs/` folder so tokens and logs persist on the host.
+
+Prerequisites:
+
+- Docker
+- Docker Compose (v1 or v2)
+- A valid `.env` file in the project root (copy from `.env-example` and fill values)
+
+Build and start with docker-compose (recommended):
+
+```powershell
+# build and run in background
+docker-compose up --build -d
+
+# follow logs
+docker-compose logs -f
+
+# stop and remove containers
+docker-compose down
+```
+
+Or build and run with plain docker:
+
+```powershell
+# build image
+docker build -t zoho-crm-connector .
+
+# run container (loads env from .env, expose port and mount tokens/logs)
+docker run --env-file .env -p ${env:PORT:-3000}:${env:PORT:-3000} \
+  -v ${PWD}/zohooauth_tokens.txt:/app/zohooauth_tokens.txt:rw \
+  -v ${PWD}/logs:/app/logs:rw \
+  --name zoho-crm-connector zoho-crm-connector
+```
+
+Notes:
+
+- The container runs the built JavaScript in `dist/` using `node dist/server.js`.
+- `docker-compose.yml` uses the `env_file: .env` directive so environment variables are supplied from the repository `.env` file. Do NOT commit sensitive values to VCS.
+- If you rely on local development `ts-node` behavior, use the `dev` scripts locally rather than in the production image.

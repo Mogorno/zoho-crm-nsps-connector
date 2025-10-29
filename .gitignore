@@ -79,3 +79,9 @@ jspm_packages/
 
 # Zoho SDK token files
 zohooauth_tokens.txt
+
+resources/
+
+.prettierignore
+
+.prettierrc.json
